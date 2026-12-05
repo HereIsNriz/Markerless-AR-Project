@@ -26,7 +26,7 @@ public class AnimalCatchable : MonoBehaviour
             {
                 Debug.Log(animalId + " caught!");
 
-                Destroy(transform.root.gameObject);
+                Destroy(gameObject);
             }
         }
     }
