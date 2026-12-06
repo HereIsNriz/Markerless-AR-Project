@@ -1,5 +1,7 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Utilities;
 
 namespace UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets
@@ -12,6 +14,9 @@ namespace UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets
         [SerializeField]
         [Tooltip("The camera that objects will face when spawned. If not set, defaults to the main camera.")]
         Camera m_CameraToFace;
+
+        [SerializeField]
+        GameObject m_emptyCollectionText;
 
         /// <summary>
         /// The camera that objects will face when spawned. If not set, defaults to the <see cref="Camera.main"/> camera.
@@ -205,33 +210,47 @@ namespace UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets
             }
 
             var objectIndex = isSpawnOptionRandomized ? Random.Range(0, m_ObjectPrefabs.Count) : m_SpawnOptionIndex;
-            var newObject = Instantiate(m_ObjectPrefabs[objectIndex]);
-            if (m_SpawnAsChildren)
-                newObject.transform.parent = transform;
-
-            newObject.transform.position = spawnPoint;
-            EnsureFacingCamera();
-
-            var facePosition = m_CameraToFace.transform.position;
-            var forward = facePosition - spawnPoint;
-            BurstMathUtility.ProjectOnPlane(forward, spawnNormal, out var projectedForward);
-            newObject.transform.rotation = Quaternion.LookRotation(projectedForward, spawnNormal);
-
-            if (m_ApplyRandomAngleAtSpawn)
+            if (PlayerPrefs.GetInt("AnimalCaught_" + m_ObjectPrefabs[objectIndex].name, 0) == 1)
             {
-                var randomRotation = Random.Range(-m_SpawnAngleRange, m_SpawnAngleRange);
-                newObject.transform.Rotate(Vector3.up, randomRotation);
-            }
+                var newObject = Instantiate(m_ObjectPrefabs[objectIndex]);
+                if (m_SpawnAsChildren)
+                    newObject.transform.parent = transform;
 
-            if (m_SpawnVisualizationPrefab != null)
+                newObject.transform.position = spawnPoint;
+                EnsureFacingCamera();
+
+                var facePosition = m_CameraToFace.transform.position;
+                var forward = facePosition - spawnPoint;
+                BurstMathUtility.ProjectOnPlane(forward, spawnNormal, out var projectedForward);
+                newObject.transform.rotation = Quaternion.LookRotation(projectedForward, spawnNormal);
+
+                if (m_ApplyRandomAngleAtSpawn)
+                {
+                    var randomRotation = Random.Range(-m_SpawnAngleRange, m_SpawnAngleRange);
+                    newObject.transform.Rotate(Vector3.up, randomRotation);
+                }
+
+                if (m_SpawnVisualizationPrefab != null)
+                {
+                    var visualizationTrans = Instantiate(m_SpawnVisualizationPrefab).transform;
+                    visualizationTrans.position = spawnPoint;
+                    visualizationTrans.rotation = newObject.transform.rotation;
+                }
+
+                objectSpawned?.Invoke(newObject);
+            }
+            else
             {
-                var visualizationTrans = Instantiate(m_SpawnVisualizationPrefab).transform;
-                visualizationTrans.position = spawnPoint;
-                visualizationTrans.rotation = newObject.transform.rotation;
+                m_emptyCollectionText.SetActive(true);
+                StartCoroutine(DeActivateMessage());
             }
-
-            objectSpawned?.Invoke(newObject);
             return true;
+        }
+        
+        private IEnumerator DeActivateMessage()
+        {
+            yield return new WaitForSeconds(2f);
+            m_emptyCollectionText.SetActive(false);
         }
     }
 }
